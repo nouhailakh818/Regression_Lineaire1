@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Régression Linéaire — Démo Interactive</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@400;500&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --blue: #1a56e8;
+    --blue-light: #e8effe;
+    --orange: #e85a1a;
+    --green: #1a9e5a;
+    --bg: #f7f6f2;
+    --surface: #ffffff;
+    --border: rgba(0,0,0,0.08);
+    --text: #141412;
+    --muted: #6b6a66;
+    --mono: 'DM Mono', monospace;
+    --serif: 'DM Serif Display', serif;
+    --sans: 'Outfit', sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: var(--sans);
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* HEADER */
+  header {
+    background: var(--text);
+    color: #fff;
+    padding: 2.5rem 2rem 2rem;
+    position: relative;
+    overflow: hidden;
+  }
+  header::after {
+    content: 'y=β₀+β₁x';
+    font-family: var(--mono);
+    font-size: 8rem;
+    color: rgba(255,255,255,0.04);
+    position: absolute;
+    right: -1rem;
+    top: 50%;
+    transform: translateY(-50%);
+    pointer-events: none;
+    white-space: nowrap;
+  }
+  .header-tag {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: .12em;
+    color: rgba(255,255,255,0.4);
+    text-transform: uppercase;
+    margin-bottom: .75rem;
+  }
+  header h1 {
+    font-family: var(--serif);
+    font-size: clamp(2rem, 6vw, 3.5rem);
+    line-height: 1.1;
+    font-weight: 400;
+  }
+  header h1 em {
+    font-style: italic;
+    color: rgba(255,255,255,0.5);
+  }
+  .header-sub {
+    margin-top: .75rem;
+    font-size: 14px;
+    color: rgba(255,255,255,0.5);
+    font-weight: 300;
+  }
+
+  /* NAV TABS */
+  nav {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    gap: 0;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  nav button {
+    flex: 1;
+    padding: 1rem .5rem;
+    border: none;
+    background: transparent;
+    font-family: var(--sans);
+    font-size: 13px;
+    font-weight: 400;
+    color: var(--muted);
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    transition: all .2s;
+  }
+  nav button.active {
+    color: var(--text);
+    font-weight: 600;
+    border-bottom-color: var(--blue);
+  }
+  nav button:hover:not(.active) { background: var(--bg); }
+
+  /* SECTIONS */
+  section { display: none; padding: 2rem 1.5rem; max-width: 900px; margin: 0 auto; }
+  section.active { display: block; animation: fadeUp .3s ease; }
+  @keyframes fadeUp { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
+
+  /* CARDS */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 1.25rem 1.5rem;
+    margin-bottom: 1.25rem;
+  }
+  .card-title {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: .1em;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: .75rem;
+  }
+
+  /* FORMULA BOX */
+  .formula {
+    background: var(--blue-light);
+    border-left: 3px solid var(--blue);
+    padding: .75rem 1rem;
+    font-family: var(--mono);
+    font-size: 1.1rem;
+    color: #0d3080;
+    border-radius: 0 8px 8px 0;
+    margin-bottom: 1.25rem;
+    letter-spacing: .02em;
+  }
+
+  /* CONTROLS */
+  .control-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: .75rem;
+  }
+  .control-label {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--muted);
+    min-width: 80px;
+  }
+  input[type=range] {
+    flex: 1;
+    -webkit-appearance: none;
+    height: 4px;
+    background: #ddd;
+    border-radius: 4px;
+    outline: none;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--blue);
+    cursor: pointer;
+    border: 2px solid #fff;
+    box-shadow: 0 1px 4px rgba(0,0,0,.2);
+  }
+  .control-val {
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: 500;
+    min-width: 40px;
+    text-align: right;
+    color: var(--text);
+  }
+
+  /* METRICS */
+  .metrics {
+    display: grid;
+    grid-template-columns: repeat(3,1fr);
+    gap: 10px;
+    margin: 1rem 0;
+  }
+  .metric {
+    background: var(--bg);
+    border-radius: 10px;
+    padding: .75rem;
+    text-align: center;
+  }
+  .metric-label { font-size: 11px; color: var(--muted); font-family: var(--mono); }
+  .metric-val { font-size: 1.5rem; font-weight: 600; color: var(--text); line-height: 1.2; }
+
+  /* CHART */
+  .chart-wrap { position: relative; width: 100%; height: 260px; }
+
+  /* TABLE */
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { font-family: var(--mono); font-size: 10px; letter-spacing: .08em; color: var(--muted); border-bottom: 1px solid var(--border); padding: 6px 8px; text-align: left; font-weight: 500; }
+  td { padding: 7px 8px; border-bottom: 1px solid var(--border); color: var(--text); }
+  tr:last-child td { border-bottom: none; }
+
+  /* BADGES */
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 99px; font-size: 11px; font-weight: 500; font-family: var(--mono); }
+  .badge-sig { background: #d4f0e2; color: #0a5c30; }
+  .badge-ns  { background: #fdecd8; color: #7a3a0a; }
+
+  /* GRID */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; }
+  @media(max-width:600px) { .grid-2 { grid-template-columns: 1fr; } .metrics { grid-template-columns: repeat(3,1fr); } }
+
+  /* LISTS */
+  ul.check { list-style: none; padding: 0; }
+  ul.check li { padding: 5px 0; font-size: 13px; color: var(--text); line-height: 1.5; }
+  ul.check li::before { content: '→ '; font-family: var(--mono); color: var(--blue); font-weight: 600; }
+
+  /* SECTION TITLES */
+  h2 { font-family: var(--serif); font-size: 1.6rem; font-weight: 400; margin-bottom: 1.25rem; }
+  h3 { font-size: 14px; font-weight: 600; margin-bottom: .5rem; }
+
+  /* FOOTER */
+  footer {
+    text-align: center;
+    padding: 2rem;
+    font-size: 12px;
+    color: var(--muted);
+    font-family: var(--mono);
+    border-top: 1px solid var(--border);
+    margin-top: 2rem;
+  }
+
+  /* HIGHLIGHT ROW */
+  .hi-row { background: rgba(26,86,232,0.04); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-tag">OLS · Gauss-Markov · Moindres Carrés</div>
+  <h1>Régression <em>Linéaire</em></h1>
+  <p class="header-sub">Démo interactive — Simple &amp; Multiple</p>
+</header>
+
+<nav>
+  <button class="active" onclick="switchTab('simple')">Simple</button>
+  <button onclick="switchTab('multiple')">Multiple</button>
+  <button onclick="switchTab('residus')">Résidus</button>
+  <button onclick="switchTab('theorie')">Théorie</button>
+</nav>
+
+<!-- ========= SIMPLE ========= -->
+<section id="sec-simple" class="active">
+  <h2>Régression <em style="font-style:italic;color:var(--muted);">simple</em></h2>
+  <div class="formula" id="f-simple">ŷ = 2.0 + 1.5x</div>
+
+  <div class="card">
+    <div class="card-title">Paramètres</div>
+    <div class="control-row">
+      <span class="control-label">β₁ pente</span>
+      <input type="range" id="b1" min="-2" max="4" step="0.1" value="1.5" oninput="updateSimple()">
+      <span class="control-val" id="b1v">1.5</span>
+    </div>
+    <div class="control-row">
+      <span class="control-label">β₀ intercept</span>
+      <input type="range" id="b0" min="-10" max="10" step="0.5" value="2" oninput="updateSimple()">
+      <span class="control-val" id="b0v">2.0</span>
+    </div>
+    <div class="control-row">
+      <span class="control-label">Bruit σ</span>
+      <input type="range" id="sig" min="0" max="8" step="0.2" value="2" oninput="updateSimple()">
+      <span class="control-val" id="sigv">2.0</span>
+    </div>
+  </div>
+
+  <div class="metrics">
+    <div class="metric"><div class="metric-label">R²</div><div class="metric-val" id="r2">—</div></div>
+    <div class="metric"><div class="metric-label">RMSE</div><div class="metric-val" id="rmse">—</div></div>
+    <div class="metric"><div class="metric-label">n</div><div class="metric-val">40</div></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Nuage de points + droite OLS</div>
+    <div class="chart-wrap"><canvas id="cs" role="img" aria-label="Nuage de points et droite OLS"></canvas></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Paramètres estimés</div>
+    <table>
+      <thead><tr><th>Param</th><th>Formule</th><th>Rôle</th></tr></thead>
+      <tbody>
+        <tr><td>β₁</td><td style="font-family:var(--mono);font-size:11px;">Σ(xᵢ−x̄)(yᵢ−ȳ) / Σ(xᵢ−x̄)²</td><td>Pente</td></tr>
+        <tr><td>β₀</td><td style="font-family:var(--mono);font-size:11px;">ȳ − β₁x̄</td><td>Intercept</td></tr>
+        <tr><td>R²</td><td style="font-family:var(--mono);font-size:11px;">1 − SSres / SStot</td><td>Qualité</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ========= MULTIPLE ========= -->
+<section id="sec-multiple">
+  <h2>Régression <em style="font-style:italic;color:var(--muted);">multiple</em></h2>
+  <div class="formula">ŷ = β₀ + β₁x₁ + β₂x₂ + β₃x₃ + ε</div>
+
+  <div class="card">
+    <div class="card-title">Résultats du modèle</div>
+    <table>
+      <thead><tr><th>Variable</th><th>β</th><th>T-stat</th><th>P-val</th><th></th></tr></thead>
+      <tbody>
+        <tr class="hi-row"><td>Intercept</td><td>2.14</td><td>4.97</td><td>&lt;.001</td><td><span class="badge badge-sig">sig.</span></td></tr>
+        <tr><td>x₁ surface</td><td>0.72</td><td>8.01</td><td>&lt;.001</td><td><span class="badge badge-sig">sig.</span></td></tr>
+        <tr><td>x₂ âge</td><td>−0.31</td><td>−2.83</td><td>0.005</td><td><span class="badge badge-sig">sig.</span></td></tr>
+        <tr><td>x₃ revenu</td><td>0.18</td><td>2.57</td><td>0.011</td><td><span class="badge badge-sig">sig.</span></td></tr>
+      </tbody>
+    </table>
+    <div class="metrics" style="grid-template-columns:repeat(4,1fr);margin-top:1rem;">
+      <div class="metric"><div class="metric-label">R²</div><div class="metric-val">0.93</div></div>
+      <div class="metric"><div class="metric-label">R²adj</div><div class="metric-val">0.91</div></div>
+      <div class="metric"><div class="metric-label">F</div><div class="metric-val">48.3</div></div>
+      <div class="metric"><div class="metric-label">AIC</div><div class="metric-val">312</div></div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">Importance des variables</div>
+      <div class="chart-wrap" style="height:200px;"><canvas id="cm" role="img" aria-label="Importance des variables en régression multiple"></canvas></div>
+    </div>
+    <div>
+      <div class="card" style="margin-bottom:1rem;">
+        <h3 style="color:var(--green);">Avantages</h3>
+        <ul class="check">
+          <li>Capture plusieurs effets</li>
+          <li>R² plus élevé</li>
+          <li>Contrôle des confondants</li>
+          <li>Prédictions précises</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3 style="color:var(--orange);">Inconvénients</h3>
+        <ul class="check" style="--c:var(--orange);">
+          <li style="--c2:1;">Multicolinéarité</li>
+          <li>Surapprentissage</li>
+          <li>Plus difficile à interpréter</li>
+          <li>Données volumineuses</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ========= RESIDUS ========= -->
+<section id="sec-residus">
+  <h2>Analyse des <em style="font-style:italic;color:var(--muted);">résidus</em></h2>
+  <p style="font-size:14px;color:var(--muted);margin-bottom:1.25rem;">Les résidus eᵢ = yᵢ − ŷᵢ doivent satisfaire les hypothèses de Gauss-Markov.</p>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">Distribution des résidus</div>
+      <div class="chart-wrap" style="height:200px;"><canvas id="ch" role="img" aria-label="Histogramme des résidus"></canvas></div>
+      <p style="font-size:11px;color:var(--muted);margin-top:.5rem;">Doit suivre N(0, σ²)</p>
+    </div>
+    <div class="card">
+      <div class="card-title">Résidus vs valeurs ajustées</div>
+      <div class="chart-wrap" style="height:200px;"><canvas id="cr" role="img" aria-label="Résidus vs valeurs ajustées"></canvas></div>
+      <p style="font-size:11px;color:var(--muted);margin-top:.5rem;">Absence de structure → homoscédasticité</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Hypothèses de Gauss-Markov</div>
+    <table>
+      <thead><tr><th>Hypothèse</th><th>Description</th><th>Test</th></tr></thead>
+      <tbody>
+        <tr><td>Linéarité</td><td>E[ε] = 0</td><td>Graphique résidus</td></tr>
+        <tr><td>Homoscédasticité</td><td>Var(ε) = σ²</td><td>Breusch-Pagan</td></tr>
+        <tr><td>Indépendance</td><td>Cov(εᵢ, εⱼ) = 0</td><td>Durbin-Watson</td></tr>
+        <tr><td>Normalité</td><td>ε ~ N(0, σ²)</td><td>Shapiro-Wilk</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ========= THEORIE ========= -->
+<section id="sec-theorie">
+  <h2>Théorie <em style="font-style:italic;color:var(--muted);">OLS</em></h2>
+
+  <div class="card">
+    <div class="card-title">Forme matricielle</div>
+    <div class="formula">β̂ = (XᵀX)⁻¹Xᵀy</div>
+    <p style="font-size:13px;color:var(--muted);line-height:1.7;">L'estimateur OLS minimise la somme des carrés des résidus <strong>Σ(yᵢ − ŷᵢ)²</strong>. Il est BLUE (Best Linear Unbiased Estimator) sous les hypothèses de Gauss-Markov.</p>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">Régression simple</div>
+      <ul class="check">
+        <li>Une variable explicative x</li>
+        <li>Interprétation directe</li>
+        <li>Visualisation en 2D</li>
+        <li>Rapide à calculer</li>
+      </ul>
+    </div>
+    <div class="card">
+      <div class="card-title">Régression multiple</div>
+      <ul class="check">
+        <li>p variables explicatives</li>
+        <li>Forme : ŷ = Xβ</li>
+        <li>Solution : β̂ = (XᵀX)⁻¹Xᵀy</li>
+        <li>Vérifier VIF pour multicolinéarité</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Métriques clés</div>
+    <table>
+      <thead><tr><th>Métrique</th><th>Formule</th><th>Interprétation</th></tr></thead>
+      <tbody>
+        <tr><td>R²</td><td style="font-family:var(--mono);font-size:11px;">1 − SSres/SStot</td><td>Part de variance expliquée</td></tr>
+        <tr><td>R²adj</td><td style="font-family:var(--mono);font-size:11px;">1 − (1−R²)(n−1)/(n−p−1)</td><td>R² pénalisé par p</td></tr>
+        <tr><td>RMSE</td><td style="font-family:var(--mono);font-size:11px;">√(SSres/n)</td><td>Erreur moyenne</td></tr>
+        <tr><td>AIC</td><td style="font-family:var(--mono);font-size:11px;">2p − 2ln(L̂)</td><td>Sélection de modèle</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<footer>Régression Linéaire · OLS · Gauss-Markov · Moindres Carrés</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+let pts=[], chartS, chartM, chartH, chartR;
+
+function rnd(mu,s){let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return mu+s*Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);}
+
+function gen(b0,b1,s){pts=[];for(let i=0;i<40;i++){const x=rnd(5,3);pts.push({x:+x.toFixed(2),y:+(b0+b1*x+rnd(0,s)).toFixed(2)});}}
+
+function r2(b0,b1){const ys=pts.map(p=>p.y),m=ys.reduce((a,v)=>a+v,0)/ys.length;return Math.max(0,1-pts.reduce((a,p)=>a+(p.y-b0-b1*p.x)**2,0)/ys.reduce((a,v)=>a+(v-m)**2,0));}
+
+function rmse(b0,b1){return Math.sqrt(pts.reduce((a,p)=>a+(p.y-b0-b1*p.x)**2,0)/pts.length);}
+
+function line(b0,b1){return [-1,13].map(x=>({x,y:+(b0+b1*x).toFixed(2)}));}
+
+function updateSimple(){
+  const b1=+document.getElementById('b1').value;
+  const b0=+document.getElementById('b0').value;
+  const s=+document.getElementById('sig').value;
+  document.getElementById('b1v').textContent=b1.toFixed(1);
+  document.getElementById('b0v').textContent=b0.toFixed(1);
+  document.getElementById('sigv').textContent=s.toFixed(1);
+  document.getElementById('f-simple').textContent=`ŷ = ${b0.toFixed(1)} + ${b1.toFixed(1)}x`;
+  gen(b0,b1,s);
+  document.getElementById('r2').textContent=r2(b0,b1).toFixed(2);
+  document.getElementById('rmse').textContent=rmse(b0,b1).toFixed(2);
+  if(chartS){chartS.data.datasets[0].data=[...pts];chartS.data.datasets[1].data=line(b0,b1);chartS.update();}
+  updateRes(b0,b1);
+}
+
+function updateRes(b0,b1){
+  if(!chartH||!chartR)return;
+  const res=pts.map(p=>+(p.y-b0-b1*p.x).toFixed(2));
+  const fit=pts.map(p=>+(b0+b1*p.x).toFixed(2));
+  const bins=[-8,-6,-4,-2,0,2,4,6,8];
+  const hist=new Array(bins.length-1).fill(0);
+  res.forEach(r=>{for(let i=0;i<bins.length-1;i++)if(r>=bins[i]&&r<bins[i+1])hist[i]++;});
+  chartH.data.datasets[0].data=hist;chartH.update();
+  chartR.data.datasets[0].data=fit.map((f,i)=>({x:f,y:res[i]}));chartR.update();
+}
+
+function switchTab(name){
+  document.querySelectorAll('nav button').forEach((b,i)=>b.classList.toggle('active',['simple','multiple','residus','theorie'][i]===name));
+  document.querySelectorAll('section').forEach(s=>s.classList.remove('active'));
+  document.getElementById('sec-'+name).classList.add('active');
+  setTimeout(()=>{if(chartM)chartM.resize();if(chartH)chartH.resize();if(chartR)chartR.resize();},60);
+}
+
+const gOpts={responsive:true,maintainAspectRatio:false,animation:{duration:250},plugins:{legend:{display:false}},scales:{x:{grid:{color:'rgba(0,0,0,0.05)'},ticks:{color:'#999',font:{size:11,family:'DM Mono'}}},y:{grid:{color:'rgba(0,0,0,0.05)'},ticks:{color:'#999',font:{size:11,family:'DM Mono'}}}}};
+
+gen(2,1.5,2);
+
+chartS=new Chart(document.getElementById('cs'),{type:'scatter',data:{datasets:[{data:[...pts],backgroundColor:'rgba(26,86,232,0.45)',pointRadius:4,pointHoverRadius:6},{type:'line',data:line(2,1.5),borderColor:'#e85a1a',borderWidth:2.5,pointRadius:0,fill:false,tension:0}]},options:{...gOpts}});
+
+chartM=new Chart(document.getElementById('cm'),{type:'bar',data:{labels:['x₁ surface','x₂ âge','x₃ revenu'],datasets:[{data:[0.72,0.31,0.18],backgroundColor:['rgba(26,86,232,0.8)','rgba(26,158,90,0.8)','rgba(232,90,26,0.8)'],borderRadius:6}]},options:{...gOpts,indexAxis:'y',scales:{x:{...gOpts.scales.x,min:0,max:0.85},y:{...gOpts.scales.y}}}});
+
+const bLabels=['-8,-6','-6,-4','-4,-2','-2,0','0,2','2,4','4,6','6,8'];
+chartH=new Chart(document.getElementById('ch'),{type:'bar',data:{labels:bLabels,datasets:[{data:[1,2,5,10,9,7,4,2],backgroundColor:'rgba(26,86,232,0.6)',borderRadius:4}]},options:{...gOpts,scales:{x:{...gOpts.scales.x,ticks:{...gOpts.scales.x.ticks,maxRotation:45,font:{size:9,family:'DM Mono'}}},y:{...gOpts.scales.y}}}});
+
+const fit0=pts.map(p=>+(2+1.5*p.x).toFixed(2));
+const res0=pts.map((p,i)=>+(p.y-fit0[i]).toFixed(2));
+chartR=new Chart(document.getElementById('cr'),{type:'scatter',data:{datasets:[{data:fit0.map((f,i)=>({x:f,y:res0[i]})),backgroundColor:'rgba(26,158,90,0.5)',pointRadius:4}]},options:{...gOpts,scales:{x:{...gOpts.scales.x,title:{display:true,text:'ŷ',color:'#999',font:{size:11}}},y:{...gOpts.scales.y,title:{display:true,text:'résidu',color:'#999',font:{size:11}}}}}});
+
+document.getElementById('r2').textContent=r2(2,1.5).toFixed(2);
+document.getElementById('rmse').textContent=rmse(2,1.5).toFixed(2);
+</script>
+</body>
+</html>
